@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up the HTPC config nightly
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+# Catch up at boot if the machine was off at 03:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
