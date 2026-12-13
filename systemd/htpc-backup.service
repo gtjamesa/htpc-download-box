@@ -1,0 +1,13 @@
+# @REPO@ is replaced with the checkout's path on install, see README.md
+[Unit]
+Description=Back up the HTPC config to the NAS
+Wants=network-online.target
+After=network-online.target remote-fs.target docker.service
+
+[Service]
+Type=oneshot
+# Through bash, because SELinux stops systemd executing a script in a home directory
+ExecStart=/bin/bash "@REPO@/run-backup.sh"
+TimeoutStartSec=4h
+# Time to restart the containers after a timeout or systemctl stop
+TimeoutStopSec=10min

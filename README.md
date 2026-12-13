@@ -48,6 +48,10 @@ All automated.
     - [Setup Bazarr](#setup-bazarr)
       - [Bazarr Docker container](#bazarr-docker-container)
       - [Bazarr Configuration](#bazarr-configuration)
+  - [Backups](#backups)
+    - [Install the nightly timer](#install-the-nightly-timer)
+    - [Check the last run](#check-the-last-run)
+    - [Restore](#restore)
   - [Manage it all from your mobile](#manage-it-all-from-your-mobile)
   - [Going Further](#going-further)
 
@@ -769,6 +773,76 @@ Head back over Bazarr and check the "Use Sonarr" box and some settings will pop 
 The next step is connecting to Radarr and the process should be identical. The only difference is that you'll have to grab your Radarr API key instead of Sonarr. Once that's done click Finish and you will be brought to your main screen where you will be greeted with a message saying that you need to restart. Click this and Bazarr should reload. Once that's all set, you should be good to go! Bazarr should now automatically downlaod subtitles for the content you add through Radarr and Sonarr that is not already found within the media files themselves.
 
 If you have any problems, check out the [wiki page](https://github.com/morpheus65535/bazarr/wiki/First-time-installation-configuration) for Bazarr and you should probably find your answer.
+
+## Backups
+
+`run-backup.sh` saves `${ROOT}/config` and `.env` to `/mnt/synology-backups/HtpcDownloadBox`. A systemd timer runs it every night at 03:00, or at the next boot if the machine was off.
+
+Run it by hand before a risky change, such as an upgrade. It asks for `sudo`, because some config files are owned by root:
+
+```sh
+./run-backup.sh
+```
+
+- The running containers stop while the archive is made, and start again before it is copied to the NAS.
+- Names include the time (`2026-12-13_030000.tar.gz`), so you can take several backups a day.
+- It keeps every backup from the newest 7 days that have one, plus the newest from each of the newest 4 weeks. Files with any other name are never deleted, including the older `2026-12-13.tar.gz` style. Copy a backup elsewhere or rename it to keep it for longer.
+- If anything fails, it deletes no backups and exits with an error. If the NAS isn't mounted, it fails before stopping any containers.
+
+The archives contain passwords, API keys and the VPN key, so keep the NAS share private.
+
+### Install the nightly timer
+
+Check that the NAS is mounted at `/mnt/synology-backups` itself (this should print a line), then run the rest from this directory:
+
+```sh
+findmnt --mountpoint /mnt/synology-backups
+
+sed "s|@REPO@|$PWD|" systemd/htpc-backup.service | sudo tee /etc/systemd/system/htpc-backup.service
+sudo cp systemd/htpc-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now htpc-backup.timer
+```
+
+Repeat the last four commands if you move this directory or the files in `systemd/` change. Changes to `run-backup.sh` need no reinstall.
+
+To run the service now instead of waiting for 03:00:
+
+```sh
+sudo systemctl start htpc-backup.service
+```
+
+### Check the last run
+
+```sh
+systemctl status htpc-backup.service      # "failed" if the last run failed
+sudo journalctl -u htpc-backup.service -e # its log
+systemctl list-timers htpc-backup.timer   # last and next run
+```
+
+### Restore
+
+Extract into a scratch directory first, and check the databases:
+
+```sh
+mkdir /var/tmp/htpc-restore
+sudo tar -xzpf /mnt/synology-backups/HtpcDownloadBox/<backup>.tar.gz --numeric-owner -C /var/tmp/htpc-restore
+sudo sqlite3 /var/tmp/htpc-restore/config/sonarr/sonarr.db 'PRAGMA integrity_check'
+sudo sqlite3 /var/tmp/htpc-restore/config/radarr/radarr.db 'PRAGMA integrity_check'
+```
+
+Both checks should print `ok`. To put the backup live, replace `/path/to/ROOT` with `ROOT` from `.env`. The current config is kept as `config.old`:
+
+```sh
+docker-compose stop
+sudo mv /path/to/ROOT/config /path/to/ROOT/config.old
+sudo mv /var/tmp/htpc-restore/config /path/to/ROOT/config
+docker-compose up -d
+```
+
+The restored `.env` is in `/var/tmp/htpc-restore/.env` if you need that too. Delete the scratch directory afterwards.
+
+`tests/run-backup.test.sh` tests the script in scratch directories, without touching Docker or real backups.
 
 ## Manage it all from your mobile
 

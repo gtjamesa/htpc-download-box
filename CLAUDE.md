@@ -17,8 +17,12 @@ docker-compose logs -f <service>
 # Rebuild qbittorrent (VueTorrent UI)
 docker-compose build qbittorrent
 
-# Backup (saves config + .env to /mnt/synology-backups)
+# Backup (saves config + .env to /mnt/synology-backups; stops the containers briefly)
+# Also runs nightly from systemd/htpc-backup.timer
 ./run-backup.sh
+
+# Test the backup script (stubs Docker and the NAS)
+tests/run-backup.test.sh
 ```
 
 ## Environment
