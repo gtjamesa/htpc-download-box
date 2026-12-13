@@ -53,3 +53,17 @@ MEDIA_ROOT=/path/to/media    # Media files
 - Custom qBittorrent image adds VueTorrent UI (`.docker/vuetorrent/Dockerfile`)
 - Fix permissions: `chown -R ${PUID}:${PGID} ${ROOT} ${MEDIA_ROOT}`
 - VPN test: `docker-compose exec qbittorrent curl ifconfig.me`
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `gtjamesa/htpc-download-box`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
