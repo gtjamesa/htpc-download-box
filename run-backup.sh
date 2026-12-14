@@ -12,6 +12,14 @@ BACKUP_DIR="$NAS_MOUNT/HtpcDownloadBox"
 STAGING_PARENT="${STAGING_PARENT:-/var/tmp}"
 KEEP_DAILY=7
 KEEP_WEEKLY=4
+# Contents only: Firefox rebuilds these, and cache2 alone can exceed 1 GB
+EXCLUDES=(
+  'config/firefox/log/*'
+  'config/firefox/profile/cache2/*'
+  'config/firefox/profile/startupCache/*'
+  'config/firefox/profile/thumbnails/*'
+  'config/firefox/xdg/cache/*'
+)
 
 # Time in the name so several backups a day don't overwrite each other
 NAME="$(date +"%F_%H%M%S").tar.gz"
@@ -114,7 +122,7 @@ fi
 
 log "Archiving $ROOT/config and .env"
 # The trailing slash follows config if it's a symlink
-tar --numeric-owner -czf "$archive" -C "$ROOT" config/ -C "$PWD" .env
+tar --numeric-owner --anchored "${EXCLUDES[@]/#/--exclude=}" -czf "$archive" -C "$ROOT" config/ -C "$PWD" .env
 
 if [[ $restart_needed ]]; then
   log "Starting containers: ${services[*]}"
