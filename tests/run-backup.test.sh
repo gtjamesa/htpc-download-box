@@ -68,6 +68,19 @@ check "only running containers are stopped and started" '[[ $(grep -v ^ps "$T/ca
 check_restored
 finish
 
+scenario "Firefox caches"
+c="$T/root/config"
+mkdir -p "$c/firefox/"{downloads,log/firefox,profile/{cache2/entries,startupCache,thumbnails,storage},xdg/{cache/mozilla,config}} "$c/sonarr/log"
+for f in firefox/{log/firefox,profile/{cache2/entries,startupCache,thumbnails},xdg/cache/mozilla}; do echo skip >"$c/$f/skip"; done
+for f in firefox/{downloads,profile,profile/storage,xdg/config} sonarr/log; do echo keep >"$c/$f/keep"; done
+run; status=$?
+files=$(tar -tzf "$T/nas/HtpcDownloadBox/$(backups)")
+check "exits zero" '[[ $status -eq 0 ]]'
+check "cache and log files are skipped" '! grep -q "/skip$" <<<"$files"'
+check "their empty folders are kept" '[[ $(grep -cE "^config/firefox/(log|profile/(cache2|startupCache|thumbnails)|xdg/cache)/$" <<<"$files") -eq 5 ]]'
+check "other Firefox files, and other services' logs, are kept" '[[ $(grep -c "/keep$" <<<"$files") -eq 5 ]]'
+finish
+
 scenario "nothing running"
 rm "$T/up/"*
 run; status=$?

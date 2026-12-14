@@ -785,6 +785,7 @@ Run it by hand before a risky change, such as an upgrade. It asks for `sudo`, be
 ```
 
 - The running containers stop while the archive is made, and start again before it is copied to the NAS.
+- Firefox's caches and logs are skipped, because it rebuilds them.
 - Names include the time (`2026-12-13_030000.tar.gz`), so you can take several backups a day.
 - It keeps every backup from the newest 7 days that have one, plus the newest from each of the newest 4 weeks. Files with any other name are never deleted, including the older `2026-12-13.tar.gz` style. Copy a backup elsewhere or rename it to keep it for longer.
 - If anything fails, it deletes no backups and exits with an error. If the NAS isn't mounted, it fails before stopping any containers.
