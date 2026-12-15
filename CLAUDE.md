@@ -52,7 +52,7 @@ MEDIA_ROOT=/path/to/media    # Media files
 
 ## Key Points
 
-- Services use pinned versions (sonarr:3.0.10, radarr:4.5.2, jackett:0.24.338, etc)
+- Services use pinned versions (sonarr:3.0.10, radarr:4.5.2, jackett:0.24.2508, etc)
 - Jackett provides Torznab feeds to Sonarr/Radarr using global API key
 - Custom qBittorrent image adds VueTorrent UI (`.docker/vuetorrent/Dockerfile`)
 - Fix permissions: `chown -R ${PUID}:${PGID} ${ROOT} ${MEDIA_ROOT}`
