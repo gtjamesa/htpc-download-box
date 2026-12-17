@@ -52,6 +52,7 @@ All automated.
     - [Install the nightly timer](#install-the-nightly-timer)
     - [Check the last run](#check-the-last-run)
     - [Restore](#restore)
+  - [Rehearse a Sonarr/Radarr upgrade](#rehearse-a-sonarrradarr-upgrade)
   - [Manage it all from your mobile](#manage-it-all-from-your-mobile)
   - [Going Further](#going-further)
 
@@ -844,6 +845,26 @@ docker-compose up -d
 The restored `.env` is in `/var/tmp/htpc-restore/.env` if you need that too. Delete the scratch directory afterwards.
 
 `tests/run-backup.test.sh` tests the script in scratch directories, without touching Docker or real backups.
+
+## Rehearse a Sonarr/Radarr upgrade
+
+`rehearse-upgrade.sh` starts the Sonarr and Radarr images pinned in `docker-compose.yml` on copies of their configs, and reports whether each database migrated. It doesn't touch the running containers or `${ROOT}`. Download clients, indexers, import lists and Connect are switched off in the copies, and no media is mounted.
+
+Run it from a separate clone if the pins are newer than what is running, so that `docker-compose up` in the live directory can't start the upgrade early. It needs `sqlite3`, `curl` and a user in the `docker` group.
+
+```sh
+# Only root can read the archive, so make a private copy
+sudo install -m 600 -o "$USER" /mnt/synology-backups/HtpcDownloadBox/<backup>.tar.gz /var/tmp/rehearsal.tar.gz
+
+./rehearse-upgrade.sh start /var/tmp/rehearsal.tar.gz
+./rehearse-upgrade.sh clean # when you have finished looking around
+rm /var/tmp/rehearsal.tar.gz
+```
+
+- The UIs stay up on `127.0.0.1:18989` (Sonarr) and `127.0.0.1:17878` (Radarr) until `clean`. From another machine, use `ssh -L 18989:127.0.0.1:18989 -L 17878:127.0.0.1:17878 <host>`, or start it with `BIND=0.0.0.0`, which lets anyone on the LAN in until you set a login.
+- Don't switch anything back on in the copies: they hold the real addresses and keys.
+- If it times out or you interrupt it, the migrations carry on. `./rehearse-upgrade.sh report` picks them up again.
+- `./rehearse-upgrade.sh --help` lists the settings (ports, timeout, work directory).
 
 ## Manage it all from your mobile
 
