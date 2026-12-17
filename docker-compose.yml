@@ -67,7 +67,7 @@ services:
       - ${ROOT}/config/jackett:/config # config files
 
   sonarr:
-    image: linuxserver/sonarr:3.0.10
+    image: linuxserver/sonarr:4.0.20.3014-ls9
     restart: always
     ports:
       - "8989:8989"
@@ -82,7 +82,7 @@ services:
       - ${MEDIA_ROOT}/downloads:/downloads # download folder
 
   radarr:
-    image: linuxserver/radarr:4.5.2
+    image: linuxserver/radarr:7.0.3.10918-ls331
     restart: always
     ports:
       - "7878:7878"
